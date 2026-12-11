@@ -1,3 +1,26 @@
+# mysteryroster 0.6.0
+
+## Breaking changes
+
+* `attribute_agreement()` now errors when any source has more than one row
+  per `(id, year)` (after dropping missing values). It used to merge every
+  pair of rows, so agreement was counted per row, not per entity. The error
+  lists example keys and points to `attribute_set_agreement()` for
+  multi-valued attributes. `attribute_consensus_tier()` and
+  `attribute_odd_one_out()` error the same way (a duplicated source counted
+  as two votes), and `attribute_agreement_by_covariate()` errors on duplicate
+  ids in `source_a`, `source_b` or `covariate_df`.
+
+## New features
+
+* `op_clean_general_payments()` cleans CMS Open Payments general payments:
+  keeps the latest copy of each republished `Record_ID` (counts in the
+  `"dedupe"` attribute), attaches at most one NPI per `Physician_Profile_ID`
+  without a join (a profile mapped to two NPIs is an error), refuses
+  missing, non-numeric or negative amounts, and optionally adds an
+  inflation-adjusted `amount_adjusted` from a single-series CPI table, with
+  the base year in the `"cpi_base_year"` attribute.
+
 # mysteryroster 0.5.0
 
 NPI, credential, state and ZIP cleaning now delegate to the shared packages,
