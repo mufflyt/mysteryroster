@@ -57,8 +57,14 @@ listing_validity_design <- function(
 #'   ci_status, overall or per group. Empty domains have n = 0 and missing
 #'   estimates and intervals. Groups present before outcome exclusion remain.
 #' @details
-#' Beta intervals are missing at exactly zero or one (ci_status = "boundary")
-#'   and when the estimated variance is zero or non-finite
+#' At an estimate of exactly zero or one the beta interval is undefined, so
+#'   the interval is the exact Clopper-Pearson interval on the unweighted
+#'   domain size n (ci_status = "boundary_clopper_pearson"): for all events,
+#'   lower bound ((1 - level_ci) / 2)^(1 / n) and upper bound 1 (20 of 20
+#'   gives about 0.83 at 95 percent); for no events, the mirror image. Only
+#'   the open side is informative, and it ignores weights and design
+#'   effects. Beta intervals are missing
+#'   when the estimated variance is zero or non-finite
 #'   ("undefined_variance"); these cases do not support this interval.
 #'   Non-finite or invalid interval limits yield "undefined_interval".
 #'   The point estimate is retained. Empty domains have status "empty".
@@ -133,7 +139,11 @@ validity_estimates <- function(
       summary$ci_low <- base::max(0, interval[1])
       summary$ci_high <- base::min(1, interval[2])
     } else if (summary$estimate %in% c(0, 1)) {
-      summary$ci_status <- "boundary"
+      # Exact Clopper-Pearson: the only informative bound is the open side.
+      bound <- ((1 - level_ci) / 2)^(1 / summary$n)
+      summary$ci_low <- if (summary$estimate == 1) bound else 0
+      summary$ci_high <- if (summary$estimate == 1) 1 else 1 - bound
+      summary$ci_status <- "boundary_clopper_pearson"
     } else if (!base::is.finite(summary$se) || summary$se <= 0) {
       summary$ci_status <- "undefined_variance"
     } else {

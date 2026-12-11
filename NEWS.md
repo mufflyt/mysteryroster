@@ -1,3 +1,18 @@
+# mysteryroster 0.7.0
+
+* `attribute_geographic_concordance()` and `attribute_churn_rate()` gain
+  `ci_method = c("auto", "clustered", "wilson")`. Multi-year panels
+  repeat clinicians, so row-level Wilson intervals were too narrow; by
+  default the interval is now a design-effect-adjusted Wilson interval
+  clustered on the identifier whenever an identifier contributes more
+  than one row. Both now report `n_clinicians` alongside the row count
+  and the `ci_method` used. Pass `ci_method = "wilson"` for the old
+  intervals.
+* `validity_estimates()` now returns the exact Clopper-Pearson interval
+  for an all-valid or all-invalid domain (20 of 20 gives a lower bound
+  of about 0.83 at 95 percent) with `ci_status =
+  "boundary_clopper_pearson"`, instead of no interval and `"boundary"`.
+
 # mysteryroster 0.6.0
 
 ## Breaking changes

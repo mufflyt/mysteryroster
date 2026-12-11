@@ -12,7 +12,8 @@ attribute_geographic_concordance(
   practice_zip_col = "practice_zip5",
   mailing_zip_col = "mailing_zip5",
   reference_zip_col = "reference_zip5",
-  conf_level = 0.95
+  conf_level = 0.95,
+  ci_method = c("auto", "clustered", "wilson")
 )
 }
 \arguments{
@@ -37,6 +38,17 @@ Default \code{"practice_zip5"}.}
 
 \item{conf_level}{Confidence level for Wilson intervals via \code{\link[=wilson_ci]{wilson_ci()}}.
 Default \code{0.95}.}
+
+\item{ci_method}{Interval method. \code{"auto"} (default) uses \code{"clustered"}
+when any \code{id} contributes more than one compared row (a multi-year
+panel) and \code{"wilson"} otherwise. \code{"clustered"} is a Wilson interval on
+the effective sample size \code{n_compared / design_effect}, where the design
+effect is the between-clinician (ratio-estimator) variance over the
+binomial variance, so repeated years of one clinician are not counted
+as independent observations. When the design effect cannot be estimated
+(one clinician, or a proportion of exactly 0 or 1) the effective size is
+the number of clinicians. \code{"wilson"} treats every row as independent and
+is too narrow when ids repeat.}
 }
 \value{
 A list with three tibbles:
@@ -47,11 +59,13 @@ ZIPs, 3-digit SCF prefixes, boolean flags (\code{exact_practice_zip5},
 \code{concordance_category}.}
 \item{\code{mutually_exclusive}}{Summary table of the 5 mutually exclusive
 categories (plus a \code{"Total"} row summing to \code{n_compared} and \verb{100.0\%}),
-with \code{n}, \code{n_compared}, \code{pct}, \code{ci_low}, \code{ci_high}.}
+with \code{n}, \code{n_compared} (rows), \code{n_clinicians} (distinct ids),
+\code{pct}, \code{ci_low}, \code{ci_high}, \code{ci_method}.}
 \item{\code{marginal_indicators}}{Summary table of the 4 overlapping marginal
 indicators (\code{any_same_scf3}, \code{same_scf3_diff_practice_zip5},
 \code{diff_practice_matches_mailing_zip5},
-\code{matches_practice_or_mailing_zip5}).}
+\code{matches_practice_or_mailing_zip5}), with the same count and
+interval columns.}
 }
 }
 \description{

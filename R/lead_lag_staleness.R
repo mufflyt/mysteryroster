@@ -160,12 +160,26 @@ attribute_spell_age <- function(panel, attribute, id = "npi", year = "year") {
 #' @param id,year Column names. Defaults `"npi"`, `"year"`.
 #' @param conf_level Confidence level for the overall and by-year Wilson
 #'   intervals. Default `0.95`.
+#' @param ci_method Interval method for `overall`. `"auto"` (default) uses
+#'   `"clustered"` when any identifier contributes more than one transition
+#'   (three or more consecutive years) and `"wilson"` otherwise.
+#'   `"clustered"` is a Wilson interval on the effective sample size
+#'   `n_transitions / design_effect`, where the design effect is the
+#'   between-identifier (ratio-estimator) variance over the binomial
+#'   variance, so one clinician's several transitions are not treated as
+#'   independent. When the design effect cannot be estimated (one
+#'   identifier, or a rate of exactly 0 or 1) the effective size is the
+#'   number of identifiers. `"wilson"` treats every transition as
+#'   independent and is too narrow for multi-year panels. `by_year` always
+#'   uses Wilson: each identifier has at most one transition per year pair.
 #' @return A list:
 #'   \describe{
-#'     \item{`overall`}{List: `n_transitions`, `n_changed`, `pct`, `ci_low`,
-#'       `ci_high` (Wilson, via [wilson_ci()]).}
+#'     \item{`overall`}{List: `n_transitions`, `n_clinicians` (distinct
+#'       identifiers with a transition), `n_changed`, `pct`, `ci_low`,
+#'       `ci_high`, `ci_method`.}
 #'     \item{`by_year`}{Tibble, one row per transition `year_from`/`year_to`:
-#'       `n_transitions`, `n_changed`, `pct`, `ci_low`, `ci_high`.}
+#'       `n_transitions`, `n_changed`, `pct`, `ci_low`, `ci_high` (Wilson,
+#'       via [wilson_ci()]).}
 #'     \item{`by_identifier`}{Tibble, one row per identifier that has at
 #'       least one transition: `n_transitions`, `n_changed`.}
 #'     \item{`change_count_distribution`}{Tibble: how many identifiers had
@@ -201,7 +215,9 @@ attribute_spell_age <- function(panel, attribute, id = "npi", year = "year") {
 #'   [attribute_coverage()] for the completeness side of comparing sources.
 #' @family no-gold-standard comparison
 #' @export
-attribute_churn_rate <- function(panel, attribute, id = "npi", year = "year", conf_level = 0.95) {
+attribute_churn_rate <- function(panel, attribute, id = "npi", year = "year", conf_level = 0.95,
+                                 ci_method = c("auto", "clustered", "wilson")) {
+  ci_method <- match.arg(ci_method)
   checkmate::assert_data_frame(panel, min.rows = 1)
   checkmate::assert_string(attribute, min.chars = 1)
   checkmate::assert_string(id, min.chars = 1)
@@ -249,7 +265,15 @@ attribute_churn_rate <- function(panel, attribute, id = "npi", year = "year", co
          pct = round(100 * n_changed / n_total, 1), ci_low = ci$ci_low, ci_high = ci$ci_high)
   }
 
+  ci_method <- .resolve_ci_method(ci_method, transitions$id)
   overall <- wci(sum(transitions$changed), nrow(transitions))
+  if (ci_method == "clustered") {
+    cci <- .clustered_wilson(transitions$changed, transitions$id, conf_level = conf_level, as_percent = TRUE)
+    overall$ci_low <- cci$ci_low
+    overall$ci_high <- cci$ci_high
+  }
+  overall <- append(overall, list(n_clinicians = length(unique(transitions$id))), after = 1L)
+  overall$ci_method <- ci_method
 
   year_key <- paste(transitions$year_from, transitions$year_to, sep = "->")
   by_year <- tibble::tibble(

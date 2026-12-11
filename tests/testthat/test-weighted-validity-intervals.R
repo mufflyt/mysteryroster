@@ -108,7 +108,7 @@ testthat::test_that("grouped CIs and counts use the same definitive domain", {
   )
 })
 
-testthat::test_that("boundary and empty samples do not invent intervals", {
+testthat::test_that("boundary samples get exact Clopper-Pearson bounds, empty ones none", {
   for (status_value in c("confirmed_valid", "confirmed_invalid", "unresolved")) {
     calls <- base::data.frame(
       stratum = base::rep("a", 4), weight = base::rep(1, 4),
@@ -117,8 +117,12 @@ testthat::test_that("boundary and empty samples do not invent intervals", {
     estimate <- validity_estimates(
       listing_validity_design(calls), definitive_only = TRUE
     )
-    testthat::expect_true(base::is.na(estimate$ci_low))
-    testthat::expect_true(base::is.na(estimate$ci_high))
+    bound <- 0.025^(1 / 4)
+    expected_ci <- switch(
+      status_value, confirmed_valid = c(bound, 1),
+      confirmed_invalid = c(0, 1 - bound), unresolved = c(NA_real_, NA_real_)
+    )
+    testthat::expect_equal(c(estimate$ci_low, estimate$ci_high), expected_ci)
     testthat::expect_equal(
       estimate$n, if (status_value == "unresolved") 0L else 4L
     )
