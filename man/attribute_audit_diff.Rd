@@ -10,7 +10,7 @@ attribute_audit_diff(
   partitions = NULL,
   reasons = NULL,
   tol_pct = 0.15,
-  tol_value = 0.000001
+  tol_value = 1e-06
 )
 }
 \arguments{

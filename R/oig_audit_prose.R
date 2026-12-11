@@ -937,7 +937,7 @@ attribute_oig_audit_html <- function(record_presence, set_agreement_summary,
         denom_txt <- if (has_denom) {
           base::sprintf("%s / %s", count_text(r_i$n_valid), count_text(r_i$denominator))
         } else {
-          "—"
+          "\u2014"
         }
         b_rows <- base::c(
           b_rows,

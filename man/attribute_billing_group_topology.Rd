@@ -54,9 +54,9 @@ For every group-reassigned \code{enrollment_id} in \code{\link[=attribute_enroll
 \code{links} table, this function computes the number of linked clinicians,
 unique locations, unique 5-digit ZIP codes (\code{n_unique_zip5}), unique 3-digit
 SCF prefixes (\code{n_unique_scf3}), unique states (\code{n_unique_states}), \strong{Shannon
-location entropy} $H(g) = -\sum_z p_z \ln(p_z)$, the \strong{effective number of
-locations} $N_{\text{eff}}(g) = \exp(H(g))$ (Hill number of order 1), and an
-inverse-fanout \strong{location specificity weight} $w_{\text{info}}(g) = 1 / N_{\text{eff}}(g) \in (0, 1]$
+location entropy} \eqn{H(g) = -\sum_z p_z \ln(p_z)}, the \strong{effective number of
+locations} \eqn{N_{\text{eff}}(g) = \exp(H(g))} (Hill number of order 1), and an
+inverse-fanout \strong{location specificity weight} \eqn{w_{\text{info}}(g) = 1 / N_{\text{eff}}(g) \in (0, 1]}
 that down-weights massive multi-site billing umbrellas when estimating
 spatial practice footprints.
 }

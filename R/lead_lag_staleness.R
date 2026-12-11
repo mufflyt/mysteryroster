@@ -2871,7 +2871,7 @@ attribute_disagreement_trajectories <- function(source_a,
 #'   Default `0.95`.
 #' @return A list with four tibbles:
 #'   \describe{
-#'     \item{`clinicians`}{One row per unique `id` observed in $\ge 2$ panel
+#'     \item{`clinicians`}{One row per unique `id` observed in \eqn{\ge 2} panel
 #'       years, with `n_years_observed`, `n_unique_states`, `n_transitions`,
 #'       `ever_returned_to_prior_state`, `any_contiguous_border_move`,
 #'       `concurrent_multistate`, `state_sequence`, and mutually exclusive
@@ -2884,7 +2884,7 @@ attribute_disagreement_trajectories <- function(source_a,
 #'       `return_to_prior_state`, plus breakdown of moves into
 #'       `contiguous_border_move` vs `non_contiguous_move`).}
 #'     \item{`state_transition_matrix`}{Pairwise state-to-state transition counts
-#'       and empirical Markov transition probabilities $P(S_{t+1} = j \mid S_t = i)$,
+#'       and empirical Markov transition probabilities \eqn{P(S_{t+1} = j \mid S_t = i)},
 #'       with `is_same_state` and `is_contiguous_border`.}
 #'   }
 #' @examples

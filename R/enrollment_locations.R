@@ -856,9 +856,9 @@ attribute_location_specificity <- function(links,
 #' `links` table, this function computes the number of linked clinicians,
 #' unique locations, unique 5-digit ZIP codes (`n_unique_zip5`), unique 3-digit
 #' SCF prefixes (`n_unique_scf3`), unique states (`n_unique_states`), **Shannon
-#' location entropy** $H(g) = -\sum_z p_z \ln(p_z)$, the **effective number of
-#' locations** $N_{\text{eff}}(g) = \exp(H(g))$ (Hill number of order 1), and an
-#' inverse-fanout **location specificity weight** $w_{\text{info}}(g) = 1 / N_{\text{eff}}(g) \in (0, 1]$
+#' location entropy** \eqn{H(g) = -\sum_z p_z \ln(p_z)}, the **effective number of
+#' locations** \eqn{N_{\text{eff}}(g) = \exp(H(g))} (Hill number of order 1), and an
+#' inverse-fanout **location specificity weight** \eqn{w_{\text{info}}(g) = 1 / N_{\text{eff}}(g) \in (0, 1]}
 #' that down-weights massive multi-site billing umbrellas when estimating
 #' spatial practice footprints.
 #'
