@@ -13,8 +13,9 @@ coerce_logical_flag(x, unrecognised = c("error", "na"))
 }
 \value{
 A logical vector the length of \code{x}. \code{yes}/\code{y}/\code{true}/\code{t}/\code{1} map to
-\code{TRUE}; \code{no}/\code{n}/\code{false}/\code{f}/\code{0} map to \code{FALSE}; missing values and empty
-strings stay \code{NA}.
+\code{TRUE}; \code{no}/\code{n}/\code{false}/\code{f}/\code{0} map to \code{FALSE}; missing values, empty
+strings and the missing codes \code{na}, \code{n/a}, \code{unknown}, \code{missing}, \code{.}
+are \code{NA}.
 }
 \description{
 REDCap exports and hand-entered call logs rarely store flags as logical:

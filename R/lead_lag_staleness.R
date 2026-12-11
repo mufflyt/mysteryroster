@@ -1926,7 +1926,7 @@ enrollment_move_lead_lag <- function(panel, intervals,
   p <- tibble::tibble(
     id    = trimws(as.character(panel[[id]])),
     year  = .parse_whole_integer(panel[[year]], "enrollment_move_lead_lag: panel year", allow_na = FALSE),
-    state = toupper(trimws(as.character(panel[[state]])))
+    state = .state_key(panel[[state]])
   )
   .assert_unique_keys(p, c("id", "year"), "enrollment_move_lead_lag: panel")
   p <- p[!is.na(p$id) & nzchar(p$id) & !is.na(p$state) & nzchar(p$state), , drop = FALSE]
@@ -1962,7 +1962,7 @@ enrollment_move_lead_lag <- function(panel, intervals,
 
   iv <- tibble::tibble(
     id             = trimws(as.character(intervals[[id]])),
-    state          = toupper(trimws(as.character(intervals[[state]]))),
+    state          = .state_key(intervals[[state]]),
     interval_start = parse_date_safe(intervals$interval_start),
     interval_end   = parse_date_safe(intervals$interval_end)
   )
@@ -2906,7 +2906,7 @@ attribute_mover_stayer_transition_matrix <- function(panel,
   df <- tibble::tibble(
     id = trimws(as.character(panel[[id]])),
     year = .parse_whole_integer(panel[[year]], "attribute_mover_stayer_transition_matrix: panel year", allow_na = FALSE),
-    state = toupper(trimws(as.character(panel[[state_col]])))
+    state = .state_key(panel[[state_col]])
   )
   df <- df[!is.na(df$id) & nzchar(df$id) & !is.na(df$state) & nzchar(df$state), , drop = FALSE]
   .assert_unique_keys(df, c("id", "year"), "attribute_mover_stayer_transition_matrix: panel")
@@ -2922,8 +2922,7 @@ attribute_mover_stayer_transition_matrix <- function(panel,
       }
     }
     c_id <- trimws(as.character(concurrent_source[[id]]))
-    c_st <- toupper(trimws(as.character(concurrent_source[[state_col]]))
-    )
+    c_st <- .state_key(concurrent_source[[state_col]])
     c_yr <- if (year %in% names(concurrent_source)) as.character(concurrent_source[[year]]) else rep("ALL", nrow(concurrent_source))
     keep_c <- !is.na(c_id) & nzchar(c_id) & !is.na(c_st) & nzchar(c_st)
     c_df <- unique(data.frame(id = c_id[keep_c], year = c_yr[keep_c], state = c_st[keep_c], stringsAsFactors = FALSE))

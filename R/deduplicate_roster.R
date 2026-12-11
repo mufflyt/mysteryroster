@@ -93,7 +93,12 @@ deduplicate_roster <- function(roster, key_cols, npi_col = NULL, score = NULL,
     x
   })
   if (!is.null(npi_col)) {
-    npi_key <- trimws(as.character(roster[[npi_col]]))
+    # Canonical NPI so "1003038688.0" and "1003038688" are one key; a value
+    # canon_npi cannot parse keeps its trimmed raw text rather than merging
+    # every unparseable NPI into one blank key.
+    raw_npi <- trimws(as.character(roster[[npi_col]]))
+    npi_key <- .npi_canon(raw_npi)
+    npi_key[is.na(npi_key)] <- raw_npi[is.na(npi_key)]
     npi_key[is.na(npi_key) | !nzchar(npi_key) | npi_key == "NA"] <- ""
     key_values <- c(list(npi_key), key_values)
   }

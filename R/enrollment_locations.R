@@ -233,12 +233,11 @@ attribute_enrollment_cardinality_audit <- function(links,
   sub$id <- trimws(as.character(sub$id))
   sub$enrollment_id <- trimws(as.character(sub$enrollment_id))
   sub$location_id <- trimws(as.character(sub$location_id))
-  sub$.zip5 <- trimws(as.character(sub[[zip_col]]))
-  sub$.zip5[!nzchar(sub$.zip5)] <- NA_character_
+  sub$.zip5 <- .zip5_clean(sub[[zip_col]])
 
   has_state <- !is.null(state_col) && state_col %in% names(sub)
   if (has_state) {
-    sub$.state <- toupper(trimws(as.character(sub[[state_col]])))
+    sub$.state <- .state_key(sub[[state_col]])
     sub$.state[!nzchar(sub$.state)] <- NA_character_
   }
   has_city <- !is.null(city_col) && city_col %in% names(sub)
@@ -340,7 +339,7 @@ attribute_enrollment_cardinality_audit <- function(links,
     ref_df <- data.frame(
       id = trimws(as.character(reference_state$id)),
       year = reference_state$year,
-      .ref_state = toupper(trimws(as.character(reference_state[[reference_state_col]])))
+      .ref_state = .state_key(reference_state[[reference_state_col]])
     )
     ref_df <- unique(ref_df[!is.na(ref_df$.ref_state) & nzchar(ref_df$.ref_state), , drop = FALSE])
     m_ref <- merge(s_zip_full, ref_df, by = c("id", "year"))
@@ -508,9 +507,8 @@ attribute_location_specificity <- function(links,
   df <- links
   df$id <- trimws(as.character(df$id))
   df$enrollment_id <- trimws(as.character(df$enrollment_id))
-  df$.zip5 <- trimws(as.character(df[[zip_col]]))
-  df$.zip5[!nzchar(df$.zip5)] <- NA_character_
-  df$.state <- toupper(trimws(as.character(df[[state_col]])))
+  df$.zip5 <- .zip5_clean(df[[zip_col]])
+  df$.state <- .state_key(df[[state_col]])
   df$.state[!nzchar(df$.state)] <- NA_character_
 
   tier_levels <- c(
@@ -905,9 +903,8 @@ attribute_billing_group_topology <- function(links,
   sub$id <- trimws(as.character(sub$id))
   sub$enrollment_id <- trimws(as.character(sub$enrollment_id))
   sub$location_id <- trimws(as.character(sub$location_id))
-  sub$.zip5 <- substr(gsub("[^0-9]", "", trimws(as.character(sub[[zip_col]]))), 1L, 5L)
-  sub$.zip5[nchar(sub$.zip5) < 5L] <- NA_character_
-  sub$.state <- toupper(trimws(as.character(sub[[state_col]])))
+  sub$.zip5 <- .zip5_clean(sub[[zip_col]])
+  sub$.state <- .state_key(sub[[state_col]])
   sub$.state[!nzchar(sub$.state)] <- NA_character_
   sub <- sub[!is.na(sub$.zip5), , drop = FALSE]
 
