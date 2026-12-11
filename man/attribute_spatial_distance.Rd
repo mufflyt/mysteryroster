@@ -44,17 +44,6 @@ centroid grid (\code{resolution_method = "scf3_centroid_fallback"}).}
 
 \item{conf_level}{Confidence level for Wilson intervals via \code{\link[=wilson_ci]{wilson_ci()}}.
 Default \code{0.95}.}
-
-\item{ci_method}{Interval method. \code{"auto"} (default) uses \code{"clustered"}
-when any \code{id} contributes more than one compared row (a multi-year
-panel) and \code{"wilson"} otherwise. \code{"clustered"} is a Wilson interval on
-the effective sample size \code{n_compared / design_effect}, where the design
-effect is the between-clinician (ratio-estimator) variance over the
-binomial variance, so repeated years of one clinician are not counted
-as independent observations. When the design effect cannot be estimated
-(one clinician, or a proportion of exactly 0 or 1) the effective size is
-the number of clinicians. \code{"wilson"} treats every row as independent and
-is too narrow when ids repeat.}
 }
 \value{
 A list with three tibbles:

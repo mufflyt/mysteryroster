@@ -787,16 +787,6 @@ attribute_geographic_concordance <- function(directory,
 #'   centroid grid (`resolution_method = "scf3_centroid_fallback"`).
 #' @param conf_level Confidence level for Wilson intervals via [wilson_ci()].
 #'   Default `0.95`.
-#' @param ci_method Interval method. `"auto"` (default) uses `"clustered"`
-#'   when any `id` contributes more than one compared row (a multi-year
-#'   panel) and `"wilson"` otherwise. `"clustered"` is a Wilson interval on
-#'   the effective sample size `n_compared / design_effect`, where the design
-#'   effect is the between-clinician (ratio-estimator) variance over the
-#'   binomial variance, so repeated years of one clinician are not counted
-#'   as independent observations. When the design effect cannot be estimated
-#'   (one clinician, or a proportion of exactly 0 or 1) the effective size is
-#'   the number of clinicians. `"wilson"` treats every row as independent and
-#'   is too narrow when ids repeat.
 #' @return A list with three tibbles:
 #'   \describe{
 #'     \item{`records`}{One row per compared `(id, year)` with `dir_zip5`,
