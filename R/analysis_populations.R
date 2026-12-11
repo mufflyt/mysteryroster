@@ -265,6 +265,14 @@ attribute_analysis_populations <- function(population, record_index, manifest, p
   .audit_key(record_index, c(id, year, "source"), "record_index")
   .audit_key(manifest, c(year, "source"), "manifest")
 
+  assert_key <- function(df, cols, label) {
+    keys <- df[, cols, drop = FALSE]
+    blank <- vapply(keys, function(v) any(is.na(v) | !nzchar(trimws(as.character(v)))), logical(1))
+    if (any(blank) || anyDuplicated(keys) > 0) {
+      stop(sprintf("attribute_analysis_populations: %s has missing/blank or duplicate keys.",
+                   label), call. = FALSE)
+    }
+  }
   pop <- data.frame(id = trimws(as.character(population[[id]])), year = .audit_year(population[[year]]))
   ridx <- data.frame(
     id = trimws(as.character(record_index[[id]])), year = .audit_year(record_index[[year]]),
@@ -274,6 +282,12 @@ attribute_analysis_populations <- function(population, record_index, manifest, p
     year = .audit_year(manifest[[year]]), source = trimws(as.character(manifest$source)),
     extract_complete = manifest$extract_complete
   )
+  # Checked on the normalized (trimmed) frames, not the raw input -- otherwise
+  # whitespace-padded duplicates (" 1 " vs "1") pass validation here and then
+  # silently collide once trimws() below treats them as the same key.
+  assert_key(pop, c("id", "year"), "population")
+  assert_key(ridx, c("id", "year", "source"), "record_index")
+  assert_key(man, c("year", "source"), "manifest")
 
   pair <- base::trimws(pair)
   checkmate::assert_character(pair, min.chars = 1, unique = TRUE)
@@ -465,6 +479,14 @@ attribute_record_presence <- function(coverage, dictionary, source_fields, claim
   .audit_key(dictionary, c("source", "attribute"), "dictionary")
   .audit_key(source_fields, c("year", "source", "attribute"), "source_fields")
 
+  assert_key <- function(df, cols, label) {
+    keys <- df[, cols, drop = FALSE]
+    blank <- vapply(keys, function(v) any(is.na(v) | !nzchar(trimws(as.character(v)))), logical(1))
+    if (any(blank) || anyDuplicated(keys) > 0) {
+      stop(sprintf("attribute_record_presence: %s has missing/blank or duplicate keys.",
+                   label), call. = FALSE)
+    }
+  }
   cov <- data.frame(
     id = trimws(as.character(coverage$id)), year = .audit_year(coverage$year),
     source = trimws(as.character(coverage$source)),
@@ -473,6 +495,12 @@ attribute_record_presence <- function(coverage, dictionary, source_fields, claim
   dict <- data.frame(
     source = trimws(as.character(dictionary$source)), attribute = trimws(as.character(dictionary$attribute))
   )
+  # Checked on the normalized (trimmed) frames, not the raw input -- otherwise
+  # whitespace-padded duplicates pass validation here and then silently
+  # collide once trimws() above treats them as the same key.
+  assert_key(cov, c("id", "year", "source"), "coverage")
+  assert_key(dict, c("source", "attribute"), "dictionary")
+
   missing_dictionary <- setdiff(unique(cov$source), unique(dict$source))
   if (length(missing_dictionary) > 0) {
     stop(sprintf("attribute_record_presence: dictionary is missing coverage source(s): %s",
@@ -485,6 +513,7 @@ attribute_record_presence <- function(coverage, dictionary, source_fields, claim
     year = .audit_year(source_fields$year), source = trimws(as.character(source_fields$source)),
     attribute = trimws(as.character(source_fields$attribute)), field_available = source_fields$field_available
   )
+  assert_key(fields, c("year", "source", "attribute"), "source_fields")
   indicators <- merge(indicators, fields, by = c("year", "source", "attribute"), all.x = TRUE)
   if (anyNA(indicators$field_available)) {
     stop("attribute_record_presence: source_fields must state field_available for every (year, source, attribute) coverage x dictionary implies.",
