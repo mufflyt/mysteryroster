@@ -42,7 +42,7 @@ Depends:
 Imports:
     checkmate,
     dplyr,
-    mufflyaccess (>= 0.13.0),
+    mufflyaccess (>= 0.17.0),
     mysterynpi,
     stats,
     survey,
@@ -58,5 +58,5 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 VignetteBuilder: knitr

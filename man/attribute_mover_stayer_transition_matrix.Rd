@@ -30,7 +30,7 @@ Default \code{0.95}.}
 \value{
 A list with four tibbles:
 \describe{
-\item{\code{clinicians}}{One row per unique \code{id} observed in $\ge 2$ panel
+\item{\code{clinicians}}{One row per unique \code{id} observed in \eqn{\ge 2} panel
 years, with \code{n_years_observed}, \code{n_unique_states}, \code{n_transitions},
 \code{ever_returned_to_prior_state}, \code{any_contiguous_border_move},
 \code{concurrent_multistate}, \code{state_sequence}, and mutually exclusive
@@ -43,7 +43,7 @@ annual steps (\code{stay_same_state}, \code{move_to_new_state},
 \code{return_to_prior_state}, plus breakdown of moves into
 \code{contiguous_border_move} vs \code{non_contiguous_move}).}
 \item{\code{state_transition_matrix}}{Pairwise state-to-state transition counts
-and empirical Markov transition probabilities $P(S_{t+1} = j \mid S_t = i)$,
+and empirical Markov transition probabilities \eqn{P(S_{t+1} = j \mid S_t = i)},
 with \code{is_same_state} and \code{is_contiguous_border}.}
 }
 }

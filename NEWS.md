@@ -1,5 +1,11 @@
 # mysteryroster 0.7.0
 
+* Requires mufflyaccess >= 0.17.0, which maps "Washington DC" to `DC`;
+  `normalize_directory_attribute(type = "state_postal")` now returns `DC`
+  (status `valid`) for that spelling instead of `invalid_state_postal`.
+* Documentation math is wrapped in `\eqn{}` and two code strings use
+  `\u` escapes, so `R CMD check` is free of Rd and non-ASCII warnings.
+
 * `attribute_geographic_concordance()` and `attribute_churn_rate()` gain
   `ci_method = c("auto", "clustered", "wilson")`. Multi-year panels
   repeat clinicians, so row-level Wilson intervals were too narrow; by

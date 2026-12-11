@@ -15,9 +15,10 @@ normalize_directory_attribute(
 
 \item{normalizer}{Single string selecting the normalizer rule:
 \itemize{
-\item \code{"zip5"} -- Takes the first digit run, restores the one leading
-zero a 4-digit run lost (\code{"2134"} -> \code{"02134"}; 3 digits or fewer is
-invalid), validates the range \code{00501}--\code{99950}, keeps the first five
+\item \code{"zip5"} -- Takes the first digit run, restores leading zeros a
+3- or 4-digit run lost (\code{"2134"} -> \code{"02134"}, \code{"901"} -> \code{"00901"}),
+validates the range \code{00501}--\code{99950} (so \code{"021"} is invalid, never
+\code{"00021"}; 2 digits or fewer is invalid), keeps the first five
 digits of the ZIP part of a \code{ZIP+4} (\code{"2134-5678"} -> \code{"02134"}, and
 an unseparated \code{"21011234"} -> \code{"02101"}), drops an all-zero float
 fraction (\code{"2101.0"}), and rejects all-zero (\code{"00000"}), non-numeric,

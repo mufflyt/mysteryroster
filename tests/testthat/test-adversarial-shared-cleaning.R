@@ -69,10 +69,10 @@ test_that("state_postal maps full names and postal codes through mufflyaccess", 
          "District of Columbia", "AE", "junk", "Washington DC", NA, "")
   res <- norm(x, "state_postal")
   expect_identical(res$normalized_value, c(
-    "CO", "CO", "CO", "CO", "VI", "DC", "AE", NA, NA, NA, NA
+    "CO", "CO", "CO", "CO", "VI", "DC", "AE", NA, "DC", NA, NA
   ))
-  # "Washington DC" is not a name mufflyaccess maps; invalid, not guessed
-  expect_identical(res$validation_status[8:9], rep("invalid_state_postal", 2))
+  # mufflyaccess >= 0.17.0 maps "Washington DC" to DC; unmapped text stays invalid
+  expect_identical(res$validation_status[8:9], c("invalid_state_postal", "valid"))
 })
 
 test_that("state_postal and every internal state key agree", {

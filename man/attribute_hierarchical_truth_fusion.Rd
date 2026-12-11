@@ -36,7 +36,7 @@ finest geographic grain. Default \code{c("state", "scf3", "zip5")}.}
 \item \code{"strict_majority"} (default) -- requires support $> 0.50$ of
 active sources (or $> 0.50$ of total source weight) at that grain.
 \item \code{"plurality_unique"} -- accepts the modal value at level $k$
-whenever there is a unique winner with support $\ge 2$ sources (or
+whenever there is a unique winner with support \eqn{\ge 2} sources (or
 unanimous when only 1 parent-consistent source remains and
 \code{allow_single_child = TRUE}).
 }}
@@ -46,7 +46,7 @@ weights per source (names matching \code{names(sources)}). Default \code{NULL} (
 weights).}
 
 \item{allow_single_child}{Logical: when a coarser grain (e.g. \code{scf3 = "802"})
-is resolved by $\ge 2$ sources, and only one of those parent-consistent
+is resolved by \eqn{\ge 2} sources, and only one of those parent-consistent
 sources provides a non-missing finer value, or when a higher-weight source
 breaks a tie among parent-consistent children, should the child grain
 resolve? Default \code{FALSE} (requires strict consensus at the child grain too).}

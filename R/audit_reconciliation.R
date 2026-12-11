@@ -227,7 +227,7 @@ attribute_audit_diff <- function(baseline,
 
   fmt_v <- function(v) ifelse(is.na(v), "NA", format(round(v, 3), trim = TRUE, scientific = FALSE))
   fmt_d <- function(v) {
-    ifelse(is.na(v), "—", ifelse(v > 0, paste0("+", format(round(v, 3), trim = TRUE, scientific = FALSE)),
+    ifelse(is.na(v), "\u2014", ifelse(v > 0, paste0("+", format(round(v, 3), trim = TRUE, scientific = FALSE)),
                                  format(round(v, 3), trim = TRUE, scientific = FALSE)))
   }
 
