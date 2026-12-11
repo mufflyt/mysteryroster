@@ -508,6 +508,16 @@ attribute_set_agreement_summary <- function(set_agreement) {
 #'   `"reference_zip5"`.
 #' @param conf_level Confidence level for Wilson intervals via [wilson_ci()].
 #'   Default `0.95`.
+#' @param ci_method Interval method. `"auto"` (default) uses `"clustered"`
+#'   when any `id` contributes more than one compared row (a multi-year
+#'   panel) and `"wilson"` otherwise. `"clustered"` is a Wilson interval on
+#'   the effective sample size `n_compared / design_effect`, where the design
+#'   effect is the between-clinician (ratio-estimator) variance over the
+#'   binomial variance, so repeated years of one clinician are not counted
+#'   as independent observations. When the design effect cannot be estimated
+#'   (one clinician, or a proportion of exactly 0 or 1) the effective size is
+#'   the number of clinicians. `"wilson"` treats every row as independent and
+#'   is too narrow when ids repeat.
 #' @return A list with three tibbles:
 #'   \describe{
 #'     \item{`records`}{One row per compared `(id, year)` with normalized 5-digit
@@ -516,11 +526,13 @@ attribute_set_agreement_summary <- function(set_agreement) {
 #'       `concordance_category`.}
 #'     \item{`mutually_exclusive`}{Summary table of the 5 mutually exclusive
 #'       categories (plus a `"Total"` row summing to `n_compared` and `100.0%`),
-#'       with `n`, `n_compared`, `pct`, `ci_low`, `ci_high`.}
+#'       with `n`, `n_compared` (rows), `n_clinicians` (distinct ids),
+#'       `pct`, `ci_low`, `ci_high`, `ci_method`.}
 #'     \item{`marginal_indicators`}{Summary table of the 4 overlapping marginal
 #'       indicators (`any_same_scf3`, `same_scf3_diff_practice_zip5`,
 #'       `diff_practice_matches_mailing_zip5`,
-#'       `matches_practice_or_mailing_zip5`).}
+#'       `matches_practice_or_mailing_zip5`), with the same count and
+#'       interval columns.}
 #'   }
 #' @examples
 #' dir_df <- data.frame(
@@ -547,7 +559,9 @@ attribute_geographic_concordance <- function(directory,
                                              practice_zip_col = "practice_zip5",
                                              mailing_zip_col = "mailing_zip5",
                                              reference_zip_col = "reference_zip5",
-                                             conf_level = 0.95) {
+                                             conf_level = 0.95,
+                                             ci_method = c("auto", "clustered", "wilson")) {
+  ci_method <- match.arg(ci_method)
   checkmate::assert_data_frame(directory, min.rows = 1)
   checkmate::assert_data_frame(reference, min.rows = 1)
   checkmate::assert_string(id, min.chars = 1)
@@ -632,20 +646,30 @@ attribute_geographic_concordance <- function(directory,
   ), drop = FALSE]
 
   n_tot <- nrow(m)
-  make_row <- function(label, n_k) {
-    ci <- wilson_ci(n_k, n_tot, conf_level = conf_level, as_percent = TRUE)
+  n_clin <- length(unique(m$id))
+  ci_method <- .resolve_ci_method(ci_method, m$id)
+  interval <- function(flag) {
+    if (ci_method == "clustered") {
+      return(.clustered_wilson(flag, m$id, conf_level = conf_level, as_percent = TRUE))
+    }
+    wilson_ci(sum(flag), n_tot, conf_level = conf_level, as_percent = TRUE)
+  }
+  ci_cols <- function(flag) {
+    n_k <- sum(flag)
+    ci <- interval(flag)
     tibble::tibble(
-      concordance_category = label,
       n = as.integer(n_k),
       n_compared = as.integer(n_tot),
+      n_clinicians = as.integer(n_clin),
       pct = round(100 * n_k / n_tot, 2),
       ci_low = round(ci$ci_low, 2),
-      ci_high = round(ci$ci_high, 2)
+      ci_high = round(ci$ci_high, 2),
+      ci_method = ci_method
     )
   }
 
   me_rows <- lapply(cat_levels, function(cl) {
-    make_row(cl, sum(m$concordance_category == cl))
+    tibble::tibble(concordance_category = cl, ci_cols(m$concordance_category == cl))
   })
   me_tbl <- dplyr::bind_rows(
     me_rows,
@@ -653,24 +677,17 @@ attribute_geographic_concordance <- function(directory,
       concordance_category = "Total",
       n = as.integer(n_tot),
       n_compared = as.integer(n_tot),
+      n_clinicians = as.integer(n_clin),
       pct = 100.0,
       ci_low = 100.0,
-      ci_high = 100.0
+      ci_high = 100.0,
+      ci_method = ci_method
     )
   )
 
   make_marg <- function(ind_code, ind_label, flag_vec) {
-    n_k <- sum(flag_vec, na.rm = TRUE)
-    ci <- wilson_ci(n_k, n_tot, conf_level = conf_level, as_percent = TRUE)
-    tibble::tibble(
-      indicator = ind_code,
-      description = ind_label,
-      n = as.integer(n_k),
-      n_compared = as.integer(n_tot),
-      pct = round(100 * n_k / n_tot, 2),
-      ci_low = round(ci$ci_low, 2),
-      ci_high = round(ci$ci_high, 2)
-    )
+    flag_vec[is.na(flag_vec)] <- FALSE
+    tibble::tibble(indicator = ind_code, description = ind_label, ci_cols(flag_vec))
   }
 
   marg_tbl <- dplyr::bind_rows(
@@ -770,6 +787,16 @@ attribute_geographic_concordance <- function(directory,
 #'   centroid grid (`resolution_method = "scf3_centroid_fallback"`).
 #' @param conf_level Confidence level for Wilson intervals via [wilson_ci()].
 #'   Default `0.95`.
+#' @param ci_method Interval method. `"auto"` (default) uses `"clustered"`
+#'   when any `id` contributes more than one compared row (a multi-year
+#'   panel) and `"wilson"` otherwise. `"clustered"` is a Wilson interval on
+#'   the effective sample size `n_compared / design_effect`, where the design
+#'   effect is the between-clinician (ratio-estimator) variance over the
+#'   binomial variance, so repeated years of one clinician are not counted
+#'   as independent observations. When the design effect cannot be estimated
+#'   (one clinician, or a proportion of exactly 0 or 1) the effective size is
+#'   the number of clinicians. `"wilson"` treats every row as independent and
+#'   is too narrow when ids repeat.
 #' @return A list with three tibbles:
 #'   \describe{
 #'     \item{`records`}{One row per compared `(id, year)` with `dir_zip5`,

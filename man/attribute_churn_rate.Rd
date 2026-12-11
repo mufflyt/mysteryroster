@@ -9,7 +9,8 @@ attribute_churn_rate(
   attribute,
   id = "npi",
   year = "year",
-  conf_level = 0.95
+  conf_level = 0.95,
+  ci_method = c("auto", "clustered", "wilson")
 )
 }
 \arguments{
@@ -21,14 +22,29 @@ attribute_churn_rate(
 
 \item{conf_level}{Confidence level for the overall and by-year Wilson
 intervals. Default \code{0.95}.}
+
+\item{ci_method}{Interval method for \code{overall}. \code{"auto"} (default) uses
+\code{"clustered"} when any identifier contributes more than one transition
+(three or more consecutive years) and \code{"wilson"} otherwise.
+\code{"clustered"} is a Wilson interval on the effective sample size
+\code{n_transitions / design_effect}, where the design effect is the
+between-identifier (ratio-estimator) variance over the binomial
+variance, so one clinician's several transitions are not treated as
+independent. When the design effect cannot be estimated (one
+identifier, or a rate of exactly 0 or 1) the effective size is the
+number of identifiers. \code{"wilson"} treats every transition as
+independent and is too narrow for multi-year panels. \code{by_year} always
+uses Wilson: each identifier has at most one transition per year pair.}
 }
 \value{
 A list:
 \describe{
-\item{\code{overall}}{List: \code{n_transitions}, \code{n_changed}, \code{pct}, \code{ci_low},
-\code{ci_high} (Wilson, via \code{\link[=wilson_ci]{wilson_ci()}}).}
+\item{\code{overall}}{List: \code{n_transitions}, \code{n_clinicians} (distinct
+identifiers with a transition), \code{n_changed}, \code{pct}, \code{ci_low},
+\code{ci_high}, \code{ci_method}.}
 \item{\code{by_year}}{Tibble, one row per transition \code{year_from}/\code{year_to}:
-\code{n_transitions}, \code{n_changed}, \code{pct}, \code{ci_low}, \code{ci_high}.}
+\code{n_transitions}, \code{n_changed}, \code{pct}, \code{ci_low}, \code{ci_high} (Wilson,
+via \code{\link[=wilson_ci]{wilson_ci()}}).}
 \item{\code{by_identifier}}{Tibble, one row per identifier that has at
 least one transition: \code{n_transitions}, \code{n_changed}.}
 \item{\code{change_count_distribution}}{Tibble: how many identifiers had

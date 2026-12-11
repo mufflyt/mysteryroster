@@ -45,8 +45,14 @@ estimates and intervals. Groups present before outcome exclusion remain.
 Design-weighted proportion of listings in a given status
 }
 \details{
-Beta intervals are missing at exactly zero or one (ci_status = "boundary")
-and when the estimated variance is zero or non-finite
+At an estimate of exactly zero or one the beta interval is undefined, so
+the interval is the exact Clopper-Pearson interval on the unweighted
+domain size n (ci_status = "boundary_clopper_pearson"): for all events,
+lower bound ((1 - level_ci) / 2)^(1 / n) and upper bound 1 (20 of 20
+gives about 0.83 at 95 percent); for no events, the mirror image. Only
+the open side is informative, and it ignores weights and design
+effects. Beta intervals are missing
+when the estimated variance is zero or non-finite
 ("undefined_variance"); these cases do not support this interval.
 Non-finite or invalid interval limits yield "undefined_interval".
 The point estimate is retained. Empty domains have status "empty".
