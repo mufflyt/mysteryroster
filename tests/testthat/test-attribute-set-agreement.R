@@ -28,16 +28,14 @@ test_that("attribute_set_agreement treats same_set as order-independent set equa
   expect_true(sa$same_set)
 })
 
-test_that("attribute_set_agreement would silently cartesian-product under plain attribute_agreement", {
-  # This is the exact gap attribute_set_agreement exists to close: attribute_agreement()
-  # merges on (id, year) alone, so a source with 2 rows for one identifier-year produces an
-  # uncontrolled cross product rather than a comparison. Document the contrast directly.
+test_that("attribute_agreement refuses multi-valued input that attribute_set_agreement handles", {
+  # attribute_agreement() merges on (id, year), so a source with 2 rows for one
+  # identifier-year used to produce a cross product. It now errors and points here.
   s <- list(
     nppes = data.frame(npi = c("1", "1"), year = 2024, state = c("CO", "NM")),
     pecos = data.frame(npi = c("1"), year = 2024, state = c("CO"))
   )
-  plain <- attribute_agreement(s, attribute = "state")
-  expect_equal(nrow(plain), 2) # cross product: both of nppes's rows paired against pecos's one row
+  expect_error(attribute_agreement(s, attribute = "state"), "attribute_set_agreement")
 
   sets <- attribute_set_agreement(s, attribute = "state")
   expect_equal(nrow(sets), 1) # one row per identifier-year, a genuine set comparison

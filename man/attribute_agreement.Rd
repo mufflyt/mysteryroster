@@ -17,7 +17,10 @@ attribute_agreement(
 \item{sources}{Named list, same shape as \code{\link[=registry_overlap]{registry_overlap()}}'s argument
 but attribute-bearing: each element is a data frame with an identifier
 column, the attribute column, and (optionally) a freshness-date column
-and a year column. Names are the source labels and must be unique.}
+and a year column. Names are the source labels and must be unique.
+Each source must hold at most one row per \verb{(id, year)} after dropping
+missing values; duplicates are an error (use \code{\link[=attribute_set_agreement]{attribute_set_agreement()}}
+for multi-valued attributes).}
 
 \item{attribute}{Name of the attribute column to compare (e.g. \code{"state"}).
 Values are trimmed and upper-cased before comparison.}

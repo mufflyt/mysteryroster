@@ -135,6 +135,9 @@ classify_record_staleness <- function(updated_a, updated_b) {
 #'   but attribute-bearing: each element is a data frame with an identifier
 #'   column, the attribute column, and (optionally) a freshness-date column
 #'   and a year column. Names are the source labels and must be unique.
+#'   Each source must hold at most one row per `(id, year)` after dropping
+#'   missing values; duplicates are an error (use [attribute_set_agreement()]
+#'   for multi-valued attributes).
 #' @param attribute Name of the attribute column to compare (e.g. `"state"`).
 #'   Values are trimmed and upper-cased before comparison.
 #' @param id Name of the identifier column. Default `"npi"`.
@@ -202,6 +205,7 @@ attribute_agreement <- function(sources, attribute, id = "npi", year = "year",
   }
   long <- dplyr::bind_rows(long)
   if (!nrow(long)) stop("attribute_agreement: no non-missing attribute values in any source", call. = FALSE)
+  .assert_unique_source_keys(long, "attribute_agreement")
 
   pairs <- utils::combn(nm, 2, simplify = FALSE)
   out <- vector("list", length(pairs))
@@ -1019,3 +1023,16 @@ attribute_spatial_distance <- function(directory,
   )
 }
 
+# Error when any (source, id, year) key repeats: a merge or vote on such rows
+# counts rows, not entities.
+.assert_unique_source_keys <- function(long, fn, keys = c("source", "id", "year")) {
+  dup <- duplicated(long[, keys, drop = FALSE]) | duplicated(long[, keys, drop = FALSE], fromLast = TRUE)
+  if (!any(dup)) return(invisible(long))
+  ex <- unique(long[dup, keys, drop = FALSE])
+  shown <- utils::head(do.call(paste, c(lapply(keys, function(k) paste0(k, "=", ex[[k]])), sep = " ")), 5)
+  stop(sprintf(paste0(
+    "%s: %d %s key(s) appear on more than one row, so agreement would be counted per row, not per entity. ",
+    "Examples: %s. Deduplicate first, or use attribute_set_agreement() for multi-valued attributes."),
+    fn, nrow(ex), paste0("(", paste(keys, collapse = ", "), ")"), paste(shown, collapse = "; ")),
+    call. = FALSE)
+}
