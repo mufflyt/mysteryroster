@@ -1,4 +1,215 @@
-# mysteryroster (development version)
+# mysteryroster 0.6.0
+
+## Breaking changes
+
+* `attribute_agreement()` now errors when any source has more than one row
+  per `(id, year)` (after dropping missing values). It used to merge every
+  pair of rows, so agreement was counted per row, not per entity. The error
+  lists example keys and points to `attribute_set_agreement()` for
+  multi-valued attributes. `attribute_consensus_tier()` and
+  `attribute_odd_one_out()` error the same way (a duplicated source counted
+  as two votes), and `attribute_agreement_by_covariate()` errors on duplicate
+  ids in `source_a`, `source_b` or `covariate_df`.
+
+## New features
+
+* `op_clean_general_payments()` cleans CMS Open Payments general payments:
+  keeps the latest copy of each republished `Record_ID` (counts in the
+  `"dedupe"` attribute), attaches at most one NPI per `Physician_Profile_ID`
+  without a join (a profile mapped to two NPIs is an error), refuses
+  missing, non-numeric or negative amounts, and optionally adds an
+  inflation-adjusted `amount_adjusted` from a single-series CPI table, with
+  the base year in the `"cpi_base_year"` attribute.
+
+# mysteryroster 0.5.0
+
+NPI, credential, state and ZIP cleaning now delegate to the shared packages,
+and every path in the package keys the same input the same way. Counts that
+depended on the old keys can shift; each item says which.
+
+* New dependency: `mufflyaccess (>= 0.13.0)` (GitHub-only, in `Remotes:`).
+* `normalize_directory_attribute()`:
+  - `"npi10"` parses with `mufflyaccess::canon_npi()`. A float export
+    `"1234567893.0"` was turned into an 11-digit non-NPI and reported
+    `invalid_npi_luhn`; it is now the valid NPI. More rows can be valid.
+  - `"credential_token"` reads physician degrees with
+    `mysterynpi::physician_degree()` and mid-level tokens from
+    `mysterynpi::MIDLEVEL_CREDENTIALS`. `"M.D."` gave `"D;M"` while `"MD"`
+    gave `"MD"`; both are now `"MD"`, as is `"M. D."`. Text with no clinical
+    credential token (`"MEDICAL DIRECTOR"`, `"PHD"`, `"FACNM"`) was accepted
+    and is now `invalid_credential_token`. `"PA-C"` gives `"PA"`;
+    `"CNM (formerly MD)"` gives `"CNM"`.
+  - `"state_postal"` accepts full names (`"Colorado"`, `"U.S. Virgin
+    Islands"`) through `mufflyaccess::standardize_state_name()`. More rows
+    can be valid.
+* One internal ZIP key replaces four copies in
+  `attribute_geographic_concordance()`, `attribute_spatial_distance()`,
+  `attribute_hierarchical_truth_fusion()` and
+  `attribute_billing_group_topology()`, and now also cleans ZIPs in
+  `attribute_enrollment_cardinality_audit()` and
+  `attribute_location_specificity()`, which compared raw text. The copies
+  read `"2134-5678"` as `"21345"` (now `"02134"`), padded `"021"` to
+  `"00021"` (now `NA`: a 3-digit value is kept only when the padded ZIP is
+  in range, as Puerto Rico's `"901"` -> `"00901"` is), and one dropped
+  `"2134"` while the others padded it.
+  ZIP counts, concordance categories and SCF3 fallbacks can change, and a
+  ZIP outside `00501`-`99950` or not ZIP-shaped is now missing in those two
+  enrollment functions.
+* One internal state key: the functions above,
+  `attribute_mover_stayer_transition_matrix()`, `enrollment_move_lead_lag()`
+  and the `state` level of `attribute_hierarchical_truth_fusion()` treat
+  `"Colorado"` and `"CO"` as one state. A clinician recorded both ways was
+  a mover; now a stayer. Unmappable text is kept as before.
+* `deduplicate_roster()` keys on the canonical NPI, so `"1234567893.0"` and
+  `"1234567893"` are duplicates. Unparseable NPIs keep their raw text key.
+* `coerce_logical_flag()` reads `"N/A"`, `"na"`, `"unknown"`, `"missing"` and
+  `"."` as `NA`, as `mysterycall::mysterycall_as_logical_flag()` does,
+  instead of stopping.
+
+# mysteryroster 0.4.4
+
+* `normalize_directory_attribute()` no longer fabricates a different,
+  valid-looking value from corrupted input.
+  - `"zip5"`/`"scf3"` took the first five of ALL digits in the cell, so a
+    ZIP+4 that lost its leading zero (`"2101-1234"`) became `21011` instead of
+    `02101`, a float artifact (`"2101.0"`) became `21010`, scientific notation
+    (`"1.2e5"`) became `00125`, and a phone number in the ZIP column became a
+    ZIP. The first digit run is now the ZIP part, and digit runs that are not
+    ZIP-shaped are `invalid_zip5` rather than truncated.
+  - `"person_name"` deleted real surnames that collide with a credential
+    (`"Anh Do"` -> `"ANH"`), split names at accented letters
+    (`"JOS GARC A"`), and kept credentials outside a short hard-coded list.
+    It now delegates to `mysterynpi::strip_parenthetical()`,
+    `strip_name_noise()` and `name_key()`.
+  - `"npi10"` now calls `mysterynpi::npi_luhn_ok()` instead of an inline
+    copy of the check-digit rule (identical verdicts).
+* New dependency: `mysterynpi` (GitHub-only, declared in `Remotes:`).
+
+# mysteryroster 0.4.3
+
+* `validation_cascade()` now validates sampling weights with the same
+  `.validity_check_weights()` the validity estimators use. Unvalidated
+  weights used to propagate silently: a single `NA` weight turned every
+  weighted count `NA` -- including `pct_of_first` for stages the bad weight
+  never touched, because the first stage's count is the shared denominator --
+  and negative or zero weights produced nonsense counts without a murmur.
+  Weights must now be positive and finite, or the call stops.
+
+# mysteryroster 0.4.2
+
+* `listing_weights()` now stops when any row's stratum is missing. `table()`
+  drops `NA`, so unstratified rows used to escape both the per-stratum sample
+  counts and the weight column itself: they passed through with an `NA`
+  weight and vanished from every weighted analysis without a trace. A missing
+  stratum means the stratum mapping failed upstream, and the error says so.
+  Population strata that nobody sampled remain valid -- a superset population
+  table (four zones in the frame, two sampled) is legitimate and unchanged.
+
+# mysteryroster 0.4.1
+
+* `classify_listing_status()` now trims leading and trailing whitespace from
+  both the data and the disposition map before matching, and treats empty
+  strings as missing export cells rather than as dispositions. Whitespace is
+  never meaningful in a disposition codebook, but REDCap exports routinely
+  carry trailing spaces from manual edits; previously every study had to
+  re-discover this cleaning step itself or watch trivial formatting noise
+  stop the pipeline as apparent codebook drift. Drift beyond whitespace still
+  fails closed, and map categories differing only by whitespace are now
+  caught as the overlap they are. The empty-string rule matches
+  `coerce_logical_flag()`'s treatment of empty cells.
+
+# mysteryroster 0.4.0
+
+* `classify_listing_status()` no longer coerces `NA` phone-validity values to
+  "valid" invisibly. A missing `phone_valid` means the validity of the number
+  is unknown (usually a field not yet transcribed, which is not evidence
+  against the listing), and the new `phone_valid_na` argument decides how that
+  is handled: `"warn"` (the default) keeps the treat-as-valid behaviour but
+  warns once with the count of affected rows, so the assumption is never
+  silent; `"valid"` reproduces the pre-0.4.0 silent behaviour exactly;
+  `"error"` stops, forcing every missing value to be resolved or explicitly
+  excused. Output statuses and reasons are unchanged for fully-populated
+  columns.
+* New exported `coerce_logical_flag()`: normalises the yes/no/Y/N/true/false/
+  t/f/1/0 encodings (case-insensitive, whitespace-trimmed) that REDCap exports
+  and hand-entered call logs actually arrive in, replacing the hand-rolled
+  per-study parsers every REDCap-backed audit was writing. Logical input
+  passes through unchanged; empty strings count as missing; unrecognised
+  values stop the call by default so a codebook drift cannot silently become
+  a missing value, with `unrecognised = "na"` as the explicit escape hatch.
+
+* Added `deduplicate_roster()`, a registry-roster deduplicator with an
+  NPI-aware conservative key, caller-supplied quality scores, deterministic
+  best-row selection, explicit removed rows, and conflict-group export for
+  cases where duplicate keys carry incompatible attribute values (for example
+  two different subspecialties). The helper returns the audit trail as data
+  rather than writing it away invisibly.
+* Fixed a `DESCRIPTION` WARNING and a top-level-files NOTE that `R CMD check`
+  has been raising on every CI run without failing it -- the workflow's
+  `error-on: '"error"'` only fails on ERROR, so neither was ever surfaced.
+  `Depends: R (>= 4.5.2)` named a non-zero patchlevel with no feature in the
+  codebase that actually requires it (confirmed via `git log -S` on the
+  commit that bumped it from `4.1.0`: it just matched whatever R was
+  installed that day); relaxed to `R (>= 4.5.0)` in `DESCRIPTION` and the
+  README badge. The tracked top-level `docs/` directory (project research
+  notes -- ablation findings, the evidence-ledger design/results, the
+  saboteur test matrix, the validation protocol) was missing from
+  `.Rbuildignore`, unlike `doc`/`Meta`; added `^docs$` alongside them.
+  `R CMD check` is clean (0 errors, 0 warnings, 0 notes) after both fixes.
+* Added `vignette("source-comparison-midwifery")` and
+  `vignette("truth-fusion-evidence-ledger-cross-check")` to the README -- two of the
+  package's 12 vignettes that existed with no pointer to them anywhere in the README,
+  found by cross-checking every `vignettes/*.Rmd` file against every `vignette("...")`
+  mention in `README.md` directly rather than trusting either list by itself.
+* Updated `DESCRIPTION`'s `Description:` field, the CRAN-facing summary shown by
+  `library(help = "mysteryroster")` and package search listings -- stale since before this
+  session: it covered only the original listing-validity workflow and single-cross-section/
+  lead-lag comparisons, with zero mention of N-way consensus/corroboration, truth fusion, or
+  the entire OIG-style directory audit sub-workflow (all of which already existed, or had
+  just landed, by the time this was caught).
+* Added `@examples` to the two exported functions that had none: `attribute_verification_status()`
+  and `format_no_gold_standard_prose()`. The first is a full worked chain from
+  `attribute_verification_questionnaire()` through `attribute_nonresponse_audit()` to
+  `attribute_verification_status()`, showing all three listing-status outcomes (confirmed valid,
+  confirmed invalid, and unresolved because a definitive answer came through a verification method
+  the study protocol doesn't accept as independent evidence). The second reuses
+  `enrollment_move_lead_lag()`'s own minimal example for its `enrollment_df` argument rather than
+  inventing a new one, plus small hand-built `lead_lag_df`/`freshness_df` inputs satisfying the
+  exact attribute rows and freshness strata the function requires; both were verified to actually
+  execute (via `tools::Rd2ex()`), not just parse.
+* Updated `?mysteryroster` (the package-level help page) and the top of `README.md`: the
+  OIG-style directory-audit sub-workflow (`attribute_field_dictionary()` through
+  `attribute_oig_audit_prose()`, 10 functions) and `attribute_verification_status()` (the
+  bridge from a verification questionnaire into `validity_estimates()`/
+  `validity_sensitivity_bounds()`) had landed with no mention in either -- a reader typing
+  `?mysteryroster` or skimming the README's function count got no signal either existed.
+  Also fixed two documentation-generation issues found while regenerating: a broken Rd
+  cross-reference in `validity_estimates()`'s docs (`[0, 1]` read as a markdown link target)
+  and a hand-written `attribute_verification_status.Rd` that roxygen2 had never generated
+  (now regenerated from its source's existing roxygen comments, content unchanged).
+* Corrected OIG-style reporting to count records actually present in each
+  source and use available-field completeness denominators. Unavailable
+  fields are described explicitly; inconsistent flags, duplicate keys,
+  impossible counts, and unsupported comparison populations are rejected.
+* Added weighted sensitivity bounds for data frames and survey designs,
+  with explicit attempted-only or all-sampled denominators. Default survey
+  proportion intervals now use the beta method; boundary, empty, and
+  undefined intervals carry a diagnostic rather than false precision.
+  The legacy clipped normal method remains selectable.
+* Added `attribute_verification_status()` to map frozen claim answers to
+  explicit physician/source/field targets. Independent verification methods
+  must be declared. Sampling metadata, exclusions, unresolved reasons, and
+  contributing answers remain available for audit and downstream analysis.
+* Hardened record-presence and analysis-population validation after key
+  normalization, with logical flag and status reconciliation. Updated the
+  listing-validity vignette to distinguish all-sampled estimates from
+  accuracy conditional on definitive determinations.
+
+* `attribute_enrollment_locations()` accepts empty direct, reassignment, and
+  location tables while preserving unmatched edges and unlinked locations.
+  Duplicate keys are checked after whitespace normalization to prevent inflated
+  links. Reserved location metadata names now fail explicitly rather than
+  corrupting linkage provenance. Nine regression tests cover these cases.
 
 * Fixed a key-collision bug in `attribute_analysis_populations()`, `attribute_record_presence()`,
   `attribute_verification_questionnaire()`, and `attribute_nonresponse_audit()` (the
@@ -746,7 +957,7 @@
   breaks concordance first, what happens to a disagreement one year
   later, agreement by spell age, and enrollment arrival and departure
   timing.
-* The README shows all eight figures. `data-raw/no_gold_standard_figures.R`
+* The README shows these eight figures. `data-raw/no_gold_standard_figures.R`
   regenerates them in `man/figures/` from the vignette chunks.
 * Rewrote the help for the ten no-gold-standard functions:
   - every output column of `attribute_lead_lag_matrix()` is defined, along
@@ -763,6 +974,19 @@
   the OB/GYN midwifery study: study years, source-specific mechanisms, and
   interpretive verbs. It also lists the input rows it requires. Behaviour
   is unchanged.
+* `vignette("lead-lag-staleness")` gains a section, "How many years ahead or
+  behind?", with three figures for four simulated sources: agreement when one
+  source is shifted by -4 to +4 years, a heatmap of the mean years each source
+  shows a move before each other source, and catch-up curves of the share of
+  moves each source has not yet shown. The heatmap is also on the README. The
+  code is in the vignette; no functions were added.
+* Added `vignette("oig-style-source-audit")`: an OIG OEI-07-09-00440-style completeness
+  and consistency audit across six simulated nurse-midwife location sources, using
+  `attribute_field_dictionary()`, `attribute_record_presence()`, `attribute_set_agreement()`,
+  `wilson_ci()`, `attribute_odd_one_out()` and `attribute_oig_audit_prose()`. Keeps absent,
+  blank and malformed fields out of disagreement, flags shared lineage per pair, and reports
+  the d/2 error floor a disagreement implies. Simulated data only, with no person-level
+  records.
 
 # mysteryroster 0.3.0
 

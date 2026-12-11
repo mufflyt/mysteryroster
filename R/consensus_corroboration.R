@@ -89,6 +89,7 @@ attribute_consensus_tier <- function(sources, attribute, id = "npi", year = "yea
   }
   long <- dplyr::bind_rows(long)
   if (!nrow(long)) stop("attribute_consensus_tier: no non-missing attribute values in any source", call. = FALSE)
+  .assert_unique_source_keys(long, "attribute_consensus_tier")
 
   # interaction()+split() silently drops every row when `year` is NA for all
   # of them (the year = NULL / no-year-column path) -- factor() excludes NA
@@ -405,6 +406,7 @@ attribute_odd_one_out <- function(sources, attribute, id = "npi", year = "year")
   }
   long <- dplyr::bind_rows(long)
   if (!nrow(long)) stop("attribute_odd_one_out: no non-missing attribute values in any source", call. = FALSE)
+  .assert_unique_source_keys(long, "attribute_odd_one_out")
 
   groups <- split(long, paste(long$id, long$year, sep = ""))
   rows <- lapply(groups, function(g) {
@@ -583,6 +585,12 @@ attribute_agreement_by_covariate <- function(source_a, source_b, covariate_df, a
     stratum = as.character(cov_raw)
   )
 
+  for (nm_df in list(list("source_a", da), list("source_b", db), list("covariate_df", dc))) {
+    k <- nm_df[[2]]
+    k <- k[!is.na(k$id) & nzchar(k$id), "id", drop = FALSE]
+    k$source <- nm_df[[1]]
+    .assert_unique_source_keys(k, "attribute_agreement_by_covariate", keys = c("source", "id"))
+  }
   joined <- merge(merge(da, db, by = "id"), dc, by = "id")
   joined <- joined[
     !is.na(joined$value_a) & nzchar(joined$value_a) &
