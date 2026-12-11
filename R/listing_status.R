@@ -68,8 +68,9 @@ obgyn_disposition_map <- function() {
 #' @param x A logical, numeric, character or factor vector.
 #' @param unrecognised `"error"` (default) or `"na"`.
 #' @return A logical vector the length of `x`. `yes`/`y`/`true`/`t`/`1` map to
-#'   `TRUE`; `no`/`n`/`false`/`f`/`0` map to `FALSE`; missing values and empty
-#'   strings stay `NA`.
+#'   `TRUE`; `no`/`n`/`false`/`f`/`0` map to `FALSE`; missing values, empty
+#'   strings and the missing codes `na`, `n/a`, `unknown`, `missing`, `.`
+#'   are `NA`.
 #' @examples
 #' coerce_logical_flag(c("Yes", "no", "TRUE", 1, 0, NA, ""))
 #' @export
@@ -83,7 +84,8 @@ coerce_logical_flag <- function(x, unrecognised = c("error", "na")) {
   true_tokens <- c("yes", "y", "true", "t", "1")
   false_tokens <- c("no", "n", "false", "f", "0")
   token <- tolower(trimws(as.character(x)))
-  token[!nzchar(token)] <- NA_character_
+  # Same missing tokens as mysterycall::mysterycall_as_logical_flag()
+  token[token %in% c("", "na", "n/a", "unknown", "missing", ".")] <- NA_character_
   recognised <- token %in% c(true_tokens, false_tokens)
   bad <- !is.na(token) & !recognised
   if (any(bad)) {

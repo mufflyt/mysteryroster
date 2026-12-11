@@ -1217,14 +1217,7 @@ attribute_hierarchical_truth_fusion <- function(sources,
 
   has_yr <- !is.null(year) && all(vapply(sources, function(df) year %in% names(df), logical(1)))
 
-  norm_zip <- function(x) {
-    d <- gsub("[^0-9]", "", trimws(as.character(x)))
-    short <- !is.na(d) & nchar(d) >= 3L & nchar(d) <= 4L
-    d[short] <- sprintf("%05d", suppressWarnings(as.integer(d[short])))
-    z <- ifelse(!is.na(d) & nchar(d) >= 5L, substr(d, 1L, 5L), NA_character_)
-    z[z == "00000"] <- NA_character_
-    z
-  }
+  norm_zip <- .zip5_clean
 
   # Stack all sources into long entity-year-source rows with all hierarchy columns
   stacked_list <- lapply(src_names, function(sn) {
@@ -1256,6 +1249,8 @@ attribute_hierarchical_truth_fusion <- function(sources,
     for (h_col in hierarchy) {
       val <- if (h_col %in% c("zip5", zip_col)) {
         norm_zip(df[[h_col]])
+      } else if (h_col == "state") {
+        .state_key(df[[h_col]])
       } else {
         v <- toupper(trimws(as.character(df[[h_col]])))
         ifelse(is.na(v) | !nzchar(v), NA_character_, v)

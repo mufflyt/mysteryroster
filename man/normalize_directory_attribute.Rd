@@ -15,10 +15,11 @@ normalize_directory_attribute(
 
 \item{normalizer}{Single string selecting the normalizer rule:
 \itemize{
-\item \code{"zip5"} -- Takes the first digit run, pads 3- or 4-digit runs
-with leading zeros to 5 digits (\code{00501}--\code{99950}), truncates \code{ZIP+4}
-to its 5-digit prefix (including an unseparated \code{ZIP+4} whose leading
-zero was dropped, \code{"21011234"} -> \code{"02101"}), drops an all-zero float
+\item \code{"zip5"} -- Takes the first digit run, restores the one leading
+zero a 4-digit run lost (\code{"2134"} -> \code{"02134"}; 3 digits or fewer is
+invalid), validates the range \code{00501}--\code{99950}, keeps the first five
+digits of the ZIP part of a \code{ZIP+4} (\code{"2134-5678"} -> \code{"02134"}, and
+an unseparated \code{"21011234"} -> \code{"02101"}), drops an all-zero float
 fraction (\code{"2101.0"}), and rejects all-zero (\code{"00000"}), non-numeric,
 scientific-notation, and non-ZIP-shaped digit runs (6 or 10+ digits)
 rather than truncating them into a different valid-looking ZIP.
@@ -29,21 +30,25 @@ Sectional Center Facility prefix.
 Numbering Plan format (area code and central-office exchange cannot
 begin with \code{0} or \code{1}, and cannot be all-zero or repeating placeholder
 digits such as \code{"9999999999"}).
-\item \code{"state_postal"} -- Upper-cases, trims, and validates against the
-50 US states, DC, and USPS territories (\code{PR}, \code{VI}, \code{GU}, \code{AS}, \code{MP},
-\code{UM}, \code{FM}, \code{MH}, \code{PW}, \code{AA}, \code{AE}, \code{AP}).
-\item \code{"credential_token"} -- Upper-cases, strips punctuation (\code{"."},
-\code{","}), and extracts canonical midwifery/advanced-practice/physician
-tokens (\code{CNM}, \code{CM}, \code{APRN}, \code{NP}, \code{WHNP}, \code{FNP}, \code{MSN}, \code{DNP}, \code{RN},
-\code{MD}, \code{DO}, \code{PA}) in sorted semicolon-delimited canonical order.
+\item \code{"state_postal"} -- Maps a postal code or full name (\code{"Colorado"},
+\code{"colorado "}, \code{"U.S. Virgin Islands"}) to its 2-letter code via
+\code{\link[mufflyaccess:standardize_state_name]{mufflyaccess::standardize_state_name()}}; also accepts the codes
+\code{UM}, \code{FM}, \code{MH}, \code{PW}, \code{AA}, \code{AE}, \code{AP}.
+\item \code{"credential_token"} -- Reads physician degrees with
+\code{\link[mysterynpi:physician_degree]{mysterynpi::physician_degree()}} (\code{"M.D."}, \code{"M. D."} and \code{"MD"} all
+give \code{MD}; \code{"MEDICAL DIRECTOR"} gives none) and mid-level tokens from
+\link[mysterynpi:MIDLEVEL_CREDENTIALS]{mysterynpi::MIDLEVEL_CREDENTIALS} (a board suffix is read on its
+base, \code{"PA-C"} -> \code{PA}), in sorted semicolon-delimited order. A value
+with no such token (\code{"PHD"}, \code{"FACNM"}) is invalid.
 \item \code{"person_name"} -- Removes parentheticals, honorifics,
 credentials and generational suffixes via \code{\link[mysterynpi:strip_name_noise]{mysterynpi::strip_name_noise()}}
 (which keeps real surnames that collide with a credential, e.g.
 \code{"Anh Do"}), folds diacritics and upper-cases via
 \code{\link[mysterynpi:name_key]{mysterynpi::name_key()}}, collapses whitespace, and validates that at
 least two alphabetic characters remain.
-\item \code{"npi10"} -- Validates 10-digit numeric NPI format (\code{1} or \code{2}
-leading digit) and verifies the ISO/CMS Luhn check digit (with \code{80840}
+\item \code{"npi10"} -- Parses with \code{\link[mufflyaccess:canon_npi]{mufflyaccess::canon_npi()}} (so a
+float export \code{"1003038688.0"} is the NPI \code{"1003038688"}), validates
+the 10-digit format (\code{1} or \code{2} leading digit) and verifies the ISO/CMS Luhn check digit (with \code{80840}
 health-industry prefix).
 }}
 }

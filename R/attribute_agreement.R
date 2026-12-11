@@ -565,14 +565,7 @@ attribute_geographic_concordance <- function(directory,
     }
   }
 
-  clean_zip5 <- function(x) {
-    d <- gsub("[^0-9]", "", trimws(as.character(x)))
-    short <- !is.na(d) & nchar(d) >= 3L & nchar(d) <= 4L
-    d[short] <- sprintf("%05d", suppressWarnings(as.integer(d[short])))
-    z <- ifelse(!is.na(d) & nchar(d) >= 5L, substr(d, 1L, 5L), NA_character_)
-    z[z == "00000"] <- NA_character_
-    z
-  }
+  clean_zip5 <- .zip5_clean
 
   has_yr <- !is.null(year) && (year %in% names(directory)) && (year %in% names(reference))
   has_mail <- !is.null(mailing_zip_col) && (mailing_zip_col %in% names(directory))
@@ -838,15 +831,7 @@ attribute_spatial_distance <- function(directory,
   has_yr <- !is.null(year) && (year %in% names(directory)) && (year %in% names(reference))
   by_cols <- if (has_yr) c("id", "year") else "id"
 
-  clean_z5 <- function(x) {
-    if (is.null(x)) return(NA_character_)
-    d <- gsub("[^0-9]", "", trimws(as.character(x)))
-    short <- !is.na(d) & nchar(d) >= 3L & nchar(d) <= 4L
-    d[short] <- sprintf("%05d", suppressWarnings(as.integer(d[short])))
-    z <- ifelse(!is.na(d) & nchar(d) >= 5L, substr(d, 1L, 5L), NA_character_)
-    z[z == "00000"] <- NA_character_
-    z
-  }
+  clean_z5 <- .zip5_clean
 
   d_df <- tibble::tibble(
     id = trimws(as.character(directory[[id]])),

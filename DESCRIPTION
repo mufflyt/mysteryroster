@@ -1,6 +1,6 @@
 Package: mysteryroster
 Title: Registry Overlap Strata and Listing-Validity Analysis for Physician Directory Audits
-Version: 0.4.4
+Version: 0.5.0
 Authors@R:
     person("Tyler", "Muffly", email = "tyler.muffly@dhha.org", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-2044-1693"))
@@ -42,12 +42,14 @@ Depends:
 Imports:
     checkmate,
     dplyr,
+    mufflyaccess (>= 0.13.0),
     mysterynpi,
     stats,
     survey,
     tibble,
     utils
 Remotes:
+    mufflyt/mufflyaccess,
     mufflyt/mysterynpi
 Suggests:
     eulerr,

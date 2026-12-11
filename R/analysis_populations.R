@@ -1007,7 +1007,9 @@ attribute_inconsistency_table <- function(source_a,
   has_run <- populated & !sci & grepl(zip_shape, s)
   run[has_run] <- regmatches(s[has_run], regexpr("[0-9]+", s[has_run]))
   len <- nchar(run)
-  # 3-4 digits: a 5-digit ZIP that lost its leading zero(s)
+  # 3-4 digits: a 5-digit ZIP that lost its leading zero(s); a 3-digit run
+  #             only survives the caller's 00501 floor as 005xx-009xx (Puerto
+  #             Rico, Virgin Islands), the ZIPs that lose two zeros
   # 5 digits  : a ZIP
   # 9 digits  : ZIP+4 written without a separator
   # 7-8 digits: ZIP+4 without a separator that ALSO lost its leading zero(s)
@@ -1016,6 +1018,62 @@ attribute_inconsistency_table <- function(source_a,
   padded <- paste0(strrep("0", pmax(target - len, 0L)), run)
   out[shape_ok] <- substr(padded[shape_ok], 1L, 5L)
   out
+}
+
+#' The one ZIP5 key every path in the package uses
+#'
+#' Shape rules from `.zip5_candidate()` plus the USPS range (`00501`-`99950`),
+#' so the normalizer, the concordance, distance, fusion and enrollment code
+#' all turn the same input into the same key. ZIP+4 keeps the first five
+#' digits of the ZIP part (`"2134-5678"` -> `"02134"`); a 4-digit ZIP gets its
+#' lost leading zero back; a 3-digit value is kept only when the padded ZIP is
+#' in range (`"901"` -> `"00901"`, San Juan; `"021"` -> `NA`, never
+#' `"00021"`); 2 digits or fewer is `NA`.
+#' @param x Vector of raw ZIP values (any atomic type), or `NULL`.
+#' @return Character vector of 5-digit ZIPs, `NA` where not a usable ZIP.
+#' @noRd
+.zip5_clean <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  trimmed <- trimws(as.character(x))
+  z5 <- .zip5_candidate(trimmed, !is.na(trimmed) & nzchar(trimmed))
+  z_int <- suppressWarnings(as.integer(z5))
+  z5[is.na(z_int) | z_int < 501L | z_int > 99950L] <- NA_character_
+  z5
+}
+
+#' The one state key every path in the package uses
+#'
+#' A postal code or full name (`"Colorado"`, `"colorado "`) maps to its
+#' 2-letter code through [mufflyaccess::standardize_state_name()], so `"CO"`
+#' and `"Colorado"` are the same state everywhere. A value it cannot map keeps
+#' its trimmed upper-case text (`keep_unmapped = TRUE`, for keys that must not
+#' drop rows) or becomes `NA`.
+#' @param x Vector of raw state values.
+#' @param keep_unmapped Logical: keep unmappable text instead of `NA`.
+#' @return Character vector of state keys.
+#' @noRd
+.state_key <- function(x, keep_unmapped = TRUE) {
+  up <- toupper(trimws(as.character(x)))
+  # outlying-island and military postal codes mufflyaccess does not map
+  extra <- c("UM", "FM", "MH", "PW", "AA", "AE", "AP")
+  u <- unique(up[!is.na(up) & nzchar(up)])
+  map <- stats::setNames(as.character(mufflyaccess::standardize_state_name(u, output = "abbr")), u)
+  map[u %in% extra] <- u[u %in% extra]
+  out <- unname(map[up])
+  if (keep_unmapped) out[is.na(out)] <- up[is.na(out)]
+  out
+}
+
+#' The one NPI key every path in the package uses
+#'
+#' [mufflyaccess::canon_npi()] parses (drops a `.0` float artifact and
+#' separators, rejects short or long input without padding); Luhn validity is
+#' checked separately where a caller needs it.
+#' @param x Vector of raw NPI values.
+#' @return Character vector of 10-digit strings, `NA` where unparseable.
+#' @noRd
+.npi_canon <- function(x) {
+  mufflyaccess::canon_npi(x, verbose = FALSE)
 }
 
 
@@ -1038,10 +1096,12 @@ attribute_inconsistency_table <- function(source_a,
 #' @param x Vector of raw attribute values to normalize and validate.
 #' @param normalizer Single string selecting the normalizer rule:
 #'   \itemize{
-#'     \item `"zip5"` -- Takes the first digit run, pads 3- or 4-digit runs
-#'       with leading zeros to 5 digits (`00501`--`99950`), truncates `ZIP+4`
-#'       to its 5-digit prefix (including an unseparated `ZIP+4` whose leading
-#'       zero was dropped, `"21011234"` -> `"02101"`), drops an all-zero float
+#'     \item `"zip5"` -- Takes the first digit run, restores leading zeros a
+#'       3- or 4-digit run lost (`"2134"` -> `"02134"`, `"901"` -> `"00901"`),
+#'       validates the range `00501`--`99950` (so `"021"` is invalid, never
+#'       `"00021"`; 2 digits or fewer is invalid), keeps the first five
+#'       digits of the ZIP part of a `ZIP+4` (`"2134-5678"` -> `"02134"`, and
+#'       an unseparated `"21011234"` -> `"02101"`), drops an all-zero float
 #'       fraction (`"2101.0"`), and rejects all-zero (`"00000"`), non-numeric,
 #'       scientific-notation, and non-ZIP-shaped digit runs (6 or 10+ digits)
 #'       rather than truncating them into a different valid-looking ZIP.
@@ -1052,21 +1112,25 @@ attribute_inconsistency_table <- function(source_a,
 #'       Numbering Plan format (area code and central-office exchange cannot
 #'       begin with `0` or `1`, and cannot be all-zero or repeating placeholder
 #'       digits such as `"9999999999"`).
-#'     \item `"state_postal"` -- Upper-cases, trims, and validates against the
-#'       50 US states, DC, and USPS territories (`PR`, `VI`, `GU`, `AS`, `MP`,
-#'       `UM`, `FM`, `MH`, `PW`, `AA`, `AE`, `AP`).
-#'     \item `"credential_token"` -- Upper-cases, strips punctuation (`"."`,
-#'       `","`), and extracts canonical midwifery/advanced-practice/physician
-#'       tokens (`CNM`, `CM`, `APRN`, `NP`, `WHNP`, `FNP`, `MSN`, `DNP`, `RN`,
-#'       `MD`, `DO`, `PA`) in sorted semicolon-delimited canonical order.
+#'     \item `"state_postal"` -- Maps a postal code or full name (`"Colorado"`,
+#'       `"colorado "`, `"U.S. Virgin Islands"`) to its 2-letter code via
+#'       [mufflyaccess::standardize_state_name()]; also accepts the codes
+#'       `UM`, `FM`, `MH`, `PW`, `AA`, `AE`, `AP`.
+#'     \item `"credential_token"` -- Reads physician degrees with
+#'       [mysterynpi::physician_degree()] (`"M.D."`, `"M. D."` and `"MD"` all
+#'       give `MD`; `"MEDICAL DIRECTOR"` gives none) and mid-level tokens from
+#'       [mysterynpi::MIDLEVEL_CREDENTIALS] (a board suffix is read on its
+#'       base, `"PA-C"` -> `PA`), in sorted semicolon-delimited order. A value
+#'       with no such token (`"PHD"`, `"FACNM"`) is invalid.
 #'     \item `"person_name"` -- Removes parentheticals, honorifics,
 #'       credentials and generational suffixes via [mysterynpi::strip_name_noise()]
 #'       (which keeps real surnames that collide with a credential, e.g.
 #'       `"Anh Do"`), folds diacritics and upper-cases via
 #'       [mysterynpi::name_key()], collapses whitespace, and validates that at
 #'       least two alphabetic characters remain.
-#'     \item `"npi10"` -- Validates 10-digit numeric NPI format (`1` or `2`
-#'       leading digit) and verifies the ISO/CMS Luhn check digit (with `80840`
+#'     \item `"npi10"` -- Parses with [mufflyaccess::canon_npi()] (so a
+#'       float export `"1003038688.0"` is the NPI `"1003038688"`), validates
+#'       the 10-digit format (`1` or `2` leading digit) and verifies the ISO/CMS Luhn check digit (with `80840`
 #'       health-industry prefix).
 #'   }
 #' @return A tibble with one row per element of `x`:
@@ -1109,9 +1173,8 @@ normalize_directory_attribute <- function(x,
   status <- ifelse(populated, "invalid", "missing_or_blank")
 
   if (normalizer %in% c("zip5", "scf3")) {
-    z5 <- .zip5_candidate(trimmed, populated)
-    z_int <- suppressWarnings(as.integer(z5))
-    ok <- populated & !is.na(z_int) & z_int >= 501L & z_int <= 99950L
+    z5 <- .zip5_clean(trimmed)
+    ok <- populated & !is.na(z5)
     valid <- ok
     norm_val[ok] <- if (normalizer == "zip5") z5[ok] else substr(z5[ok], 1L, 3L)
     status[populated & ok] <- "valid"
@@ -1130,29 +1193,27 @@ normalize_directory_attribute <- function(x,
     status[populated & ok] <- "valid"
     status[populated & !ok] <- "invalid_phone10"
   } else if (normalizer == "state_postal") {
-    valid_states <- c(
-      datasets::state.abb, "DC", "PR", "VI", "GU", "AS", "MP",
-      "UM", "FM", "MH", "PW", "AA", "AE", "AP"
-    )
-    up <- toupper(trimmed)
-    ok <- populated & (up %in% valid_states)
+    abbr <- .state_key(trimmed, keep_unmapped = FALSE)
+    ok <- populated & !is.na(abbr)
     valid <- ok
-    norm_val[ok] <- up[ok]
+    norm_val[ok] <- abbr[ok]
     status[populated & ok] <- "valid"
     status[populated & !ok] <- "invalid_state_postal"
   } else if (normalizer == "credential_token") {
-    up <- toupper(gsub("[^A-Za-z0-9 ]", " ", trimmed))
-    known <- c("CNM", "CM", "APRN", "NP", "WHNP", "FNP", "ANP", "MSN", "DNP", "RN", "MD", "DO", "PA", "FACNM")
+    # mysterynpi owns the credential vocabulary: physician degrees are read
+    # as tokens ("M.D." and "MD" agree, "MEDICAL DIRECTOR" names none) and
+    # mid-level tokens come from MIDLEVEL_CREDENTIALS. Anything else is not
+    # a clinical credential.
+    degree <- strsplit(mysterynpi::physician_degree(trimmed), "/", fixed = TRUE)
+    toks <- strsplit(mysterynpi::normalize_credential(
+      mysterynpi::strip_parenthetical(trimmed)), ", ", fixed = TRUE)
+    mid <- mysterynpi::MIDLEVEL_CREDENTIALS
     for (i in which(populated)) {
-      toks <- unique(strsplit(trimws(up[i]), "\\s+")[[1]])
-      matched <- sort(intersect(toks, known))
+      base <- sub("-.*$", "", toks[[i]])
+      matched <- c(base[base %in% mid], degree[[i]][!is.na(degree[[i]])])
       if (length(matched) > 0L) {
         valid[i] <- TRUE
-        norm_val[i] <- paste(matched, collapse = ";")
-        status[i] <- "valid"
-      } else if (nchar(gsub("[^A-Z]", "", up[i])) >= 2L) {
-        valid[i] <- TRUE
-        norm_val[i] <- paste(sort(toks[nzchar(toks)]), collapse = ";")
+        norm_val[i] <- paste(sort(unique(matched)), collapse = ";")
         status[i] <- "valid"
       } else {
         status[i] <- "invalid_credential_token"
@@ -1208,12 +1269,11 @@ normalize_directory_attribute <- function(x,
     status[populated & ok] <- "valid"
     status[populated & !ok] <- "invalid_person_name"
   } else if (normalizer == "npi10") {
-    # mysterynpi::npi_luhn_ok is the ecosystem's single NPI validator
-    # (leading 1/2 format gate + Luhn over the 80840 prefix); the inline
-    # scalar copy that lived here agreed with it but was one more place for
-    # the rule to drift.
-    digits <- gsub("[^0-9]", "", trimmed)
-    ok <- populated & mysterynpi::npi_luhn_ok(digits)
+    # .npi_canon parses (float artifacts, separators) and
+    # mysterynpi::npi_luhn_ok validates; stripping every non-digit here
+    # turned "1003038688.0" into an 11-digit non-NPI.
+    digits <- .npi_canon(trimmed)
+    ok <- populated & !is.na(digits) & mysterynpi::npi_luhn_ok(digits)
     valid <- ok
     norm_val[ok] <- digits[ok]
     status[populated & ok] <- "valid"

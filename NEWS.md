@@ -1,3 +1,48 @@
+# mysteryroster 0.5.0
+
+NPI, credential, state and ZIP cleaning now delegate to the shared packages,
+and every path in the package keys the same input the same way. Counts that
+depended on the old keys can shift; each item says which.
+
+* New dependency: `mufflyaccess (>= 0.13.0)` (GitHub-only, in `Remotes:`).
+* `normalize_directory_attribute()`:
+  - `"npi10"` parses with `mufflyaccess::canon_npi()`. A float export
+    `"1234567893.0"` was turned into an 11-digit non-NPI and reported
+    `invalid_npi_luhn`; it is now the valid NPI. More rows can be valid.
+  - `"credential_token"` reads physician degrees with
+    `mysterynpi::physician_degree()` and mid-level tokens from
+    `mysterynpi::MIDLEVEL_CREDENTIALS`. `"M.D."` gave `"D;M"` while `"MD"`
+    gave `"MD"`; both are now `"MD"`, as is `"M. D."`. Text with no clinical
+    credential token (`"MEDICAL DIRECTOR"`, `"PHD"`, `"FACNM"`) was accepted
+    and is now `invalid_credential_token`. `"PA-C"` gives `"PA"`;
+    `"CNM (formerly MD)"` gives `"CNM"`.
+  - `"state_postal"` accepts full names (`"Colorado"`, `"U.S. Virgin
+    Islands"`) through `mufflyaccess::standardize_state_name()`. More rows
+    can be valid.
+* One internal ZIP key replaces four copies in
+  `attribute_geographic_concordance()`, `attribute_spatial_distance()`,
+  `attribute_hierarchical_truth_fusion()` and
+  `attribute_billing_group_topology()`, and now also cleans ZIPs in
+  `attribute_enrollment_cardinality_audit()` and
+  `attribute_location_specificity()`, which compared raw text. The copies
+  read `"2134-5678"` as `"21345"` (now `"02134"`), padded `"021"` to
+  `"00021"` (now `NA`: a 3-digit value is kept only when the padded ZIP is
+  in range, as Puerto Rico's `"901"` -> `"00901"` is), and one dropped
+  `"2134"` while the others padded it.
+  ZIP counts, concordance categories and SCF3 fallbacks can change, and a
+  ZIP outside `00501`-`99950` or not ZIP-shaped is now missing in those two
+  enrollment functions.
+* One internal state key: the functions above,
+  `attribute_mover_stayer_transition_matrix()`, `enrollment_move_lead_lag()`
+  and the `state` level of `attribute_hierarchical_truth_fusion()` treat
+  `"Colorado"` and `"CO"` as one state. A clinician recorded both ways was
+  a mover; now a stayer. Unmappable text is kept as before.
+* `deduplicate_roster()` keys on the canonical NPI, so `"1234567893.0"` and
+  `"1234567893"` are duplicates. Unparseable NPIs keep their raw text key.
+* `coerce_logical_flag()` reads `"N/A"`, `"na"`, `"unknown"`, `"missing"` and
+  `"."` as `NA`, as `mysterycall::mysterycall_as_logical_flag()` does,
+  instead of stopping.
+
 # mysteryroster 0.4.4
 
 * `normalize_directory_attribute()` no longer fabricates a different,
